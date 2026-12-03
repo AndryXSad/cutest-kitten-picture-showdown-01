@@ -54,9 +54,15 @@ def jpeg_dimensions(data: bytes) -> tuple:
         if marker in (0xD8, 0xD9) or 0xD0 <= marker <= 0xD7:
             i += 2
             continue
+        if marker == 0xDA:
+            # Start of scan: entropy-coded data follows, so no frame
+            # marker can appear after this point.
+            break
         if i + 4 > len(data):
             break
         length = struct.unpack(">H", data[i + 2:i + 4])[0]
+        if length < 2 or i + 2 + length > len(data):
+            raise ValueError("not a JPEG: truncated segment")
         i += 2 + length
     raise ValueError("not a JPEG: no start-of-frame marker found")
 
